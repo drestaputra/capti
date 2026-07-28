@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Capti Study Tutor</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <main>
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">C</span>
+        <div>
+          <h1>Capti Study Tutor</h1>
+          <p>Capture area, lalu tandai opsi pilihan.</p>
+        </div>
+      </div>
+
+      <div id="status" class="status" aria-live="polite">
+        Memeriksa halaman…
+      </div>
+
+      <button id="captureButton" class="primary" type="button" disabled>
+        Pilih area latihan
+      </button>
+
+      <button id="optionsButton" class="secondary" type="button">
+        Buka pengaturan
+      </button>
+
+      <p class="shortcut">Shortcut aktif: <kbd id="shortcutText">Memuat…</kbd></p>
+    </main>
+
+    <script src="popup.js"></script>
+  </body>
+</html>

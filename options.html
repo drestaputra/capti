@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Pengaturan Capti Study Tutor</title>
+    <link rel="stylesheet" href="options.css" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <span class="brand-mark" aria-hidden="true">C</span>
+        <div>
+          <h1>Pengaturan Capti Study Tutor</h1>
+          <p>
+            Untuk penggunaan pribadi pada halaman milik Anda.
+          </p>
+        </div>
+      </header>
+
+      <section>
+        <h2>Koneksi OpenAI</h2>
+
+        <label>
+          OpenAI API key
+          <input
+            id="apiKey"
+            type="password"
+            autocomplete="off"
+            placeholder="sk-..."
+          />
+        </label>
+        <p class="help">
+          Disimpan lokal pada profil Chrome dan tidak ditanam di source code.
+          Jangan distribusikan extension dengan API key di dalamnya.
+        </p>
+
+        <label>
+          Model
+          <input id="model" type="text" value="gpt-5.6-sol" />
+        </label>
+        <p class="help">
+          Default menggunakan model vision terbaru. Penggunaan API dapat menimbulkan biaya.
+        </p>
+      </section>
+
+      <section>
+        <h2>Shortcut capture</h2>
+        <div class="shortcut-setting">
+          <div>
+            <span class="setting-label">Shortcut aktif</span>
+            <kbd id="currentShortcut">Memuat…</kbd>
+          </div>
+          <button id="configureShortcut" class="secondary" type="button">
+            Atur shortcut
+          </button>
+        </div>
+        <p class="help">
+          Pengaturan shortcut dikelola oleh Chrome agar konflik tombol dapat
+          diperiksa secara otomatis.
+        </p>
+      </section>
+
+      <div id="status" class="status" aria-live="polite"></div>
+
+      <div class="actions">
+        <button id="save" class="primary" type="button">
+          Simpan pengaturan
+        </button>
+      </div>
+
+      <section class="privacy">
+        <h2>Privasi</h2>
+        <ul>
+          <li>Potongan gambar langsung dikirim setelah Anda selesai memilih area.</li>
+          <li>Hanya area terpilih yang dikirim, bukan seluruh halaman.</li>
+          <li>Extension dapat digunakan pada semua halaman HTTP dan HTTPS.</li>
+          <li>AI mengembalikan teks opsi terpilih tanpa penjelasan.</li>
+          <li>Titik abu-abu ditampilkan pada opsi yang teksnya cocok.</li>
+        </ul>
+      </section>
+    </main>
+
+    <script src="options.js"></script>
+  </body>
+</html>

@@ -1,0 +1,32 @@
+{
+  "manifest_version": 3,
+  "name": "Capti Study Tutor",
+  "version": "1.0.0",
+  "description": "Capture area halaman milik Anda dan tandai opsi pilihan AI dengan titik abu-abu.",
+  "minimum_chrome_version": "116",
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "storage"
+  ],
+  "host_permissions": [
+    "https://api.openai.com/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "Capti Study Tutor",
+    "default_popup": "popup.html"
+  },
+  "options_page": "options.html",
+  "commands": {
+    "start-study-capture": {
+      "suggested_key": {
+        "default": "Ctrl+Shift+Comma",
+        "mac": "Command+Shift+Comma"
+      },
+      "description": "Pilih area latihan untuk dibahas AI"
+    }
+  }
+}
