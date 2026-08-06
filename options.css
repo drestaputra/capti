@@ -73,6 +73,7 @@ label {
 }
 
 input,
+select,
 textarea {
   width: 100%;
   padding: 11px 12px;
@@ -87,9 +88,34 @@ textarea {
 }
 
 input:focus,
+select:focus,
 textarea:focus {
   border-color: #7c3aed;
   box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.14);
+}
+
+[hidden] {
+  display: none !important;
+}
+
+code {
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+}
+
+.inline-action {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.inline-action .help {
+  flex: 1;
+}
+
+.compact {
+  min-height: 36px;
+  white-space: nowrap;
 }
 
 .help {

@@ -1,0 +1,10 @@
+{
+  "scripts": {
+    "bridge": "node codex-bridge.js",
+    "codex:login": "codex login",
+    "codex:status": "codex login status"
+  },
+  "dependencies": {
+    "@openai/codex": "0.146.0"
+  }
+}

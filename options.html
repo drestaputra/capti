@@ -22,25 +22,57 @@
         <h2>Koneksi OpenAI</h2>
 
         <label>
-          OpenAI API key
-          <input
-            id="apiKey"
-            type="password"
-            autocomplete="off"
-            placeholder="sk-..."
-          />
+          Metode koneksi
+          <select id="provider">
+            <option value="openai">OpenAI API key</option>
+            <option value="codex">Codex CLI (lokal)</option>
+          </select>
         </label>
-        <p class="help">
-          Disimpan lokal pada profil Chrome dan tidak ditanam di source code.
-          Jangan distribusikan extension dengan API key di dalamnya.
-        </p>
+
+        <div id="openaiSettings">
+          <label>
+            OpenAI API key
+            <input
+              id="apiKey"
+              type="password"
+              autocomplete="off"
+              placeholder="sk-..."
+            />
+          </label>
+          <p class="help">
+            Disimpan lokal pada profil Chrome dan tidak ditanam di source code.
+            Jangan distribusikan extension dengan API key di dalamnya.
+          </p>
+        </div>
+
+        <div id="codexSettings" hidden>
+          <label>
+            URL Codex bridge
+            <input
+              id="codexBridgeUrl"
+              type="url"
+              inputmode="url"
+              value="http://127.0.0.1:3210"
+            />
+          </label>
+          <div class="inline-action">
+            <p class="help">
+              Jalankan <code>node codex-bridge.js</code>. Bridge memakai sesi
+              <code>codex login</code> pada komputer ini.
+            </p>
+            <button id="testCodex" class="secondary compact" type="button">
+              Uji bridge
+            </button>
+          </div>
+        </div>
 
         <label>
           Model
           <input id="model" type="text" value="gpt-5.6-sol" />
         </label>
         <p class="help">
-          Default menggunakan model vision terbaru. Penggunaan API dapat menimbulkan biaya.
+          Dipakai oleh OpenAI API maupun Codex CLI. Penggunaan layanan dapat
+          mengikuti batas paket atau biaya akun Anda.
         </p>
       </section>
 

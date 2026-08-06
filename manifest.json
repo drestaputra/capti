@@ -10,7 +10,8 @@
     "storage"
   ],
   "host_permissions": [
-    "https://api.openai.com/*"
+    "https://api.openai.com/*",
+    "http://127.0.0.1:3210/*"
   ],
   "background": {
     "service_worker": "background.js"

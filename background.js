@@ -221,10 +221,14 @@ async function analyzeImage(tab, message) {
   const settings = await chrome.storage.local.get([
     "openaiApiKey",
     "model",
-    "safetyIdentifier"
+    "safetyIdentifier",
+    "provider",
+    "codexBridgeUrl"
   ]);
 
-  if (!settings.openaiApiKey) {
+  const provider = settings.provider === "codex" ? "codex" : "openai";
+
+  if (provider === "openai" && !settings.openaiApiKey) {
     return {
       ok: false,
       error: "OpenAI API key belum diisi. Buka Options pada extension."
@@ -251,6 +255,16 @@ async function analyzeImage(tab, message) {
   ]
     .filter(Boolean)
     .join("\n");
+
+  if (provider === "codex") {
+    return callCodexBridge({
+      bridgeUrl: settings.codexBridgeUrl,
+      imageDataUrl,
+      model,
+      options,
+      userPrompt
+    });
+  }
 
   const response = await fetch("https://api.openai.com/v1/responses", {
     method: "POST",
@@ -335,6 +349,60 @@ async function analyzeImage(tab, message) {
   };
 }
 
+async function callCodexBridge({
+  bridgeUrl,
+  imageDataUrl,
+  model,
+  options,
+  userPrompt
+}) {
+  const normalizedUrl = cleanBridgeUrl(bridgeUrl);
+  if (!normalizedUrl) {
+    return {
+      ok: false,
+      error: "URL Codex bridge tidak valid. Buka Options pada extension."
+    };
+  }
+
+  const response = await fetch(`${normalizedUrl}/analyze`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "X-Capti-Extension-Id": chrome.runtime.id
+    },
+    body: JSON.stringify({
+      imageDataUrl,
+      model,
+      options,
+      prompt: userPrompt
+    })
+  });
+
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    return {
+      ok: false,
+      error:
+        payload?.error ||
+        `Codex bridge mengembalikan status ${response.status}.`
+    };
+  }
+
+  const choiceLabel = cleanText(payload?.choice_label, 20);
+  const choiceText = cleanText(payload?.choice_text, 500);
+  if (!choiceText) {
+    return {
+      ok: false,
+      error: "Codex tidak menemukan opsi yang dapat ditandai."
+    };
+  }
+
+  return {
+    ok: true,
+    data: { choiceLabel, choiceText }
+  };
+}
+
 async function getPageAccess(url) {
   let parsed;
   try {
@@ -365,6 +433,25 @@ async function getPageAccess(url) {
 function cleanModel(value) {
   const model = String(value || "").trim();
   return /^[a-zA-Z0-9._-]{1,80}$/.test(model) ? model : "";
+}
+
+function cleanBridgeUrl(value) {
+  try {
+    const parsed = new URL(String(value || "").trim());
+    if (
+      parsed.protocol !== "http:" ||
+      parsed.hostname !== "127.0.0.1" ||
+      parsed.port !== "3210" ||
+      (parsed.pathname !== "/" && parsed.pathname !== "") ||
+      parsed.search ||
+      parsed.hash
+    ) {
+      return "";
+    }
+    return "http://127.0.0.1:3210";
+  } catch {
+    return "";
+  }
 }
 
 function cleanText(value, maxLength) {
