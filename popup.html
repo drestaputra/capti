@@ -20,6 +20,27 @@
         Memeriksa halaman…
       </div>
 
+      <section class="attachment-section">
+        <label class="attachment-label" for="contextFile">
+          Context sekali pakai
+        </label>
+        <input
+          id="contextFile"
+          class="file-input"
+          type="file"
+          accept=".pdf,.txt,.md,.csv,.json,.html,.xml,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.png,.jpg,.jpeg"
+        />
+        <div id="attachmentInfo" class="attachment-info" hidden>
+          <span id="attachmentName"></span>
+          <button id="removeAttachment" class="remove-file" type="button">
+            Hapus
+          </button>
+        </div>
+        <p class="attachment-help">
+          Maks. 5 MB. Dipakai untuk analisis berikutnya, lalu dihapus otomatis.
+        </p>
+      </section>
+
       <button id="captureButton" class="primary" type="button" disabled>
         Pilih area latihan
       </button>

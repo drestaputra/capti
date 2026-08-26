@@ -74,6 +74,81 @@ h1 {
   color: #991b1b;
 }
 
+.attachment-section {
+  margin: 0 0 12px;
+  padding: 11px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: white;
+}
+
+.attachment-label {
+  display: block;
+  margin-bottom: 7px;
+  color: #334155;
+  font-size: 12px;
+  font-weight: 750;
+}
+
+.file-input {
+  width: 100%;
+  color: #475569;
+  font-size: 11px;
+}
+
+.file-input::file-selector-button {
+  margin-right: 8px;
+  padding: 7px 9px;
+  border: 1px solid #d8d2e8;
+  border-radius: 7px;
+  background: #faf7ff;
+  color: #4c1d95;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.attachment-info {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 7px 8px;
+  border-radius: 7px;
+  background: #f5f3ff;
+  color: #4c1d95;
+  font-size: 11px;
+}
+
+.attachment-info[hidden] {
+  display: none;
+}
+
+#attachmentName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.remove-file {
+  width: auto;
+  min-height: 0;
+  margin: 0;
+  padding: 3px 6px;
+  border: 0;
+  background: transparent;
+  color: #7c3aed;
+  font-size: 10px;
+}
+
+.attachment-help {
+  margin: 8px 0 0;
+  color: #64748b;
+  font-size: 10px;
+  line-height: 1.4;
+}
+
 button {
   width: 100%;
   min-height: 42px;

@@ -9,6 +9,7 @@ abu-abu. Capti ditujukan untuk penggunaan pribadi pada halaman milik sendiri.
 - Capture area tanpa overlay gelap.
 - Mengirim hanya potongan gambar yang dipilih.
 - Mendukung hasil crop PNG dan JPEG pada Codex bridge.
+- Attachment satu kali pakai untuk konteks analisis berikutnya.
 - Berjalan pada halaman HTTP dan HTTPS setelah dipicu pengguna.
 - Pilihan koneksi OpenAI API key atau Codex CLI lokal.
 - Output terstruktur berisi label dan teks opsi.
@@ -114,11 +115,18 @@ langsung.
 ## Penggunaan
 
 1. Buka halaman HTTP atau HTTPS yang memuat pertanyaan dan opsi.
-2. Tekan `Ctrl+Shift+,` atau klik ikon Capti lalu mulai capture.
-3. Tarik seleksi mengelilingi pertanyaan dan opsi.
-4. Lepaskan mouse.
-5. Capti mengirim gambar dan teks opsi melalui metode yang dipilih.
-6. Titik abu-abu muncul di opsi yang cocok.
+2. Jika diperlukan, buka popup Capti dan pilih file pada **Context sekali pakai**.
+3. Tekan `Ctrl+Shift+,` atau klik **Pilih area latihan**.
+4. Tarik seleksi mengelilingi pertanyaan dan opsi.
+5. Lepaskan mouse.
+6. Capti mengirim gambar, teks opsi, dan attachment melalui metode yang dipilih.
+7. Attachment otomatis dihapus setelah dipakai satu kali.
+8. Titik abu-abu muncul di opsi yang cocok.
+
+Attachment dibatasi satu file maksimal 5 MB. Format yang dapat dipilih meliputi
+PDF, dokumen Office, file teks/data, PNG, dan JPEG. Attachment hanya disimpan di
+`chrome.storage.session`, terikat pada tab tempat file dipilih, dan tidak menjadi
+pengaturan permanen.
 
 Tekan `Esc` untuk membatalkan capture. Demo lokal tersedia di
 `http://localhost/capti/demo.html`.
