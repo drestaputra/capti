@@ -9,13 +9,13 @@ abu-abu. Capti ditujukan untuk penggunaan pribadi pada halaman milik sendiri.
 - Capture area tanpa overlay gelap.
 - Mengirim hanya potongan gambar yang dipilih.
 - Mendukung hasil crop PNG dan JPEG pada Codex bridge.
-- Attachment satu kali pakai untuk konteks analisis berikutnya.
+- Context file tetap yang diunggah satu kali dan digunakan pada setiap capture.
 - Berjalan pada halaman HTTP dan HTTPS setelah dipicu pengguna.
 - Pilihan koneksi OpenAI API key atau Codex CLI lokal.
 - Output terstruktur berisi label dan teks opsi.
 - Marker titik abu-abu pada opsi yang teksnya cocok.
 - Shortcut capture dapat diatur melalui Chrome.
-- Tidak menyimpan screenshot atau riwayat jawaban.
+- Screenshot sementara tidak disimpan; session context Codex bertahan sampai context dihapus.
 
 ## Instalasi extension
 
@@ -87,9 +87,10 @@ Kemudian:
 6. Klik **Simpan pengaturan**.
 
 Bridge hanya bind ke `127.0.0.1`, hanya menerima origin extension Chrome, dan
-menjalankan Codex dalam direktori sementara dengan sandbox `read-only`.
-Screenshot sementara dihapus setelah proses selesai. Sesi `codex exec` dibuat
-ephemeral dan hasil dibatasi oleh JSON Schema.
+menjalankan Codex dengan sandbox `read-only`. Screenshot sementara dihapus setelah
+proses selesai. Tanpa context tetap, sesi `codex exec` bersifat ephemeral. Dengan
+context tetap, session dipertahankan agar file tidak perlu dikirim ulang dan hasil
+tetap dibatasi oleh JSON Schema.
 
 > Catatan: login ChatGPT/Codex dan billing OpenAI API adalah dua metode autentikasi
 > berbeda. Mode Codex memakai hak akses dan batas penggunaan akun Codex Anda;
@@ -115,18 +116,21 @@ langsung.
 ## Penggunaan
 
 1. Buka halaman HTTP atau HTTPS yang memuat pertanyaan dan opsi.
-2. Jika diperlukan, buka popup Capti dan pilih file pada **Context sekali pakai**.
+2. Jika diperlukan, buka popup Capti dan pilih file pada **Context tetap**.
 3. Tekan `Ctrl+Shift+,` atau klik **Pilih area latihan**.
 4. Tarik seleksi mengelilingi pertanyaan dan opsi.
 5. Lepaskan mouse.
 6. Capti mengirim gambar, teks opsi, dan attachment melalui metode yang dipilih.
-7. Attachment otomatis dihapus setelah dipakai satu kali.
-8. Titik abu-abu muncul di opsi yang cocok.
+7. Capture berikutnya menggunakan context yang sama tanpa mengunggah ulang file.
+8. Context tetap aktif sampai diganti atau dihapus melalui popup.
+9. Titik abu-abu muncul di opsi yang cocok.
 
-Attachment dibatasi satu file maksimal 5 MB. Format yang dapat dipilih meliputi
-PDF, dokumen Office, file teks/data, PNG, dan JPEG. Attachment hanya disimpan di
-`chrome.storage.session`, terikat pada tab tempat file dipilih, dan tidak menjadi
-pengaturan permanen.
+Context dibatasi satu file maksimal 5 MB. Format yang dapat dipilih meliputi PDF,
+dokumen Office, file teks/data, PNG, dan JPEG. Metadata dan salinan lokal disimpan
+di `chrome.storage.local`. Pada mode OpenAI, file diunggah sekali ke Files API dan
+capture berikutnya hanya mengirim `file_id`. Pada mode Codex, bridge menyimpan file
+lokal dan melanjutkan session Codex yang sama; session otomatis diperbarui setelah
+20 capture agar riwayat tidak tumbuh tanpa batas.
 
 Tekan `Esc` untuk membatalkan capture. Demo lokal tersedia di
 `http://localhost/capti/demo.html`.
@@ -155,7 +159,7 @@ Request langsung ke Responses API menggunakan `store: false`.
 
 - `activeTab`: mengakses tab aktif setelah tindakan pengguna.
 - `scripting`: memasukkan content script dan CSS ke tab aktif.
-- `storage`: menyimpan metode koneksi dan konfigurasi.
+- `storage`: menyimpan metode koneksi, konfigurasi, dan salinan context lokal.
 - `https://api.openai.com/*`: mode OpenAI API key.
 - `http://127.0.0.1:3210/*`: mode Codex bridge lokal.
 

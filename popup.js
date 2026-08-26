@@ -6,7 +6,6 @@ const attachmentInfo = document.querySelector("#attachmentInfo");
 const attachmentName = document.querySelector("#attachmentName");
 const removeAttachmentButton = document.querySelector("#removeAttachment");
 const MAX_ATTACHMENT_BYTES = 5_000_000;
-const ATTACHMENT_KEY_PREFIX = "captiOneTimeAttachment:";
 
 void refreshPageAccess();
 void refreshShortcut();
@@ -24,22 +23,22 @@ contextFileInput.addEventListener("change", async () => {
     return;
   }
 
-  const tabId = await getActiveTabId();
-  if (!tabId) {
-    showAttachmentError("Tab aktif tidak ditemukan.");
-    return;
-  }
-
   try {
+    showAttachment(`Mengunggah ${file.name}…`);
     const dataUrl = await readFileAsDataUrl(file);
-    await chrome.storage.session.set({
-      [`${ATTACHMENT_KEY_PREFIX}${tabId}`]: {
+    const response = await chrome.runtime.sendMessage({
+      type: "CAPTI_SET_CONTEXT",
+      attachment: {
         name: file.name,
         mimeType: file.type || "application/octet-stream",
         size: file.size,
         dataUrl
       }
     });
+
+    if (!response?.ok) {
+      throw new Error(response?.error || "Context tidak dapat disimpan.");
+    }
     showAttachment(file.name);
   } catch (error) {
     showAttachmentError(
@@ -49,9 +48,12 @@ contextFileInput.addEventListener("change", async () => {
 });
 
 removeAttachmentButton.addEventListener("click", async () => {
-  const tabId = await getActiveTabId();
-  if (tabId) {
-    await chrome.storage.session.remove(`${ATTACHMENT_KEY_PREFIX}${tabId}`);
+  const response = await chrome.runtime.sendMessage({
+    type: "CAPTI_REMOVE_CONTEXT"
+  });
+  if (!response?.ok) {
+    showAttachmentError(response?.error || "Context tidak dapat dihapus.");
+    return;
   }
   contextFileInput.value = "";
   hideAttachment();
@@ -117,21 +119,12 @@ async function refreshShortcut() {
 }
 
 async function refreshAttachment() {
-  const tabId = await getActiveTabId();
-  if (!tabId) {
-    return;
+  const response = await chrome.runtime.sendMessage({
+    type: "CAPTI_GET_CONTEXT"
+  });
+  if (response?.context?.name) {
+    showAttachment(response.context.name);
   }
-  const key = `${ATTACHMENT_KEY_PREFIX}${tabId}`;
-  const stored = await chrome.storage.session.get(key);
-  const attachment = stored[key];
-  if (attachment?.name) {
-    showAttachment(attachment.name);
-  }
-}
-
-async function getActiveTabId() {
-  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-  return Number.isInteger(tab?.id) ? tab.id : null;
 }
 
 function readFileAsDataUrl(file) {
