@@ -10,9 +10,17 @@
     startX: 0,
     startY: 0,
     dragging: false,
+    captureId: 0,
+    answerElement: null,
     markers: [],
     markerFrame: 0
   };
+
+  const primaryButton = 1;
+  const secondaryButton = 2;
+  const captureButtons = primaryButton | secondaryButton;
+  let mouseShortcutActive = false;
+  let suppressedButtons = 0;
 
   chrome.runtime.onMessage.addListener((message) => {
     if (message?.type === "CAPTI_START_SELECTION") {
@@ -22,6 +30,61 @@
 
   window.addEventListener("scroll", scheduleMarkerUpdate, true);
   window.addEventListener("resize", scheduleMarkerUpdate);
+  window.addEventListener("mousedown", onMouseShortcut, true);
+  window.addEventListener("mouseup", (event) => {
+    if (event.isTrusted && (event.buttons & captureButtons) === 0) {
+      mouseShortcutActive = false;
+    }
+  }, true);
+  window.addEventListener("blur", () => {
+    mouseShortcutActive = false;
+    suppressedButtons = 0;
+  });
+  window.addEventListener("click", suppressShortcutClick, true);
+  window.addEventListener("dblclick", suppressShortcutClick, true);
+  window.addEventListener("auxclick", suppressShortcutClick, true);
+  window.addEventListener("contextmenu", suppressShortcutClick, true);
+
+  function onMouseShortcut(event) {
+    if (!event.isTrusted || (event.button !== 0 && event.button !== 2)) {
+      return;
+    }
+
+    if ((event.buttons & captureButtons) !== captureButtons) {
+      mouseShortcutActive = false;
+      suppressedButtons &= ~(event.button === 0 ? primaryButton : secondaryButton);
+      return;
+    }
+
+    suppressedButtons = captureButtons;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    if (mouseShortcutActive) {
+      return;
+    }
+
+    mouseShortcutActive = true;
+    void captureArea({
+      x: 0,
+      y: 0,
+      width: window.innerWidth,
+      height: window.innerHeight
+    });
+  }
+
+  function suppressShortcutClick(event) {
+    if (!event.isTrusted) {
+      return;
+    }
+
+    const button = event.button === 0 && event.detail > 0
+      ? primaryButton
+      : event.button === 2 ? secondaryButton : 0;
+    if (suppressedButtons & button) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    }
+  }
 
   function beginSelection() {
     cleanupSelection();
@@ -71,7 +134,7 @@
     event.preventDefault();
   }
 
-  async function onSelectionEnd(event) {
+  function onSelectionEnd(event) {
     if (!state.dragging) {
       return;
     }
@@ -79,46 +142,36 @@
     state.dragging = false;
     const endX = clamp(event.clientX, 0, window.innerWidth);
     const endY = clamp(event.clientY, 0, window.innerHeight);
-    const rect = normalizeRect(state.startX, state.startY, endX, endY);
+    void captureArea(normalizeRect(state.startX, state.startY, endX, endY));
+  }
+
+  async function captureArea(rect) {
+    cleanupSelection();
 
     if (rect.width < 12 || rect.height < 12) {
-      cleanupSelection();
-      showTransientNotice("Area terlalu kecil. Coba ulangi capture.", true);
       return;
     }
 
-    const optionCandidates = collectOptionCandidates(rect);
-
-    if (state.selectionRoot) {
-      state.selectionRoot.style.display = "none";
-    }
-
-    await nextPaint();
+    const captureId = ++state.captureId;
+    state.answerElement?.remove();
+    state.answerElement = null;
 
     try {
+      const optionCandidates = collectOptionCandidates(rect);
+      await nextPaint();
       const response = await chrome.runtime.sendMessage({
         type: "CAPTI_CAPTURE_REQUEST",
         rect
       });
 
-      cleanupSelection();
-
       if (!response?.ok) {
-        showTransientNotice(
-          response?.error || "Capture gagal dilakukan.",
-          true
-        );
         return;
       }
 
       const croppedImage = await cropScreenshot(response.dataUrl, rect);
-      await analyzeImage(croppedImage, rect, optionCandidates);
+      await analyzeImage(croppedImage, rect, optionCandidates, captureId);
     } catch (error) {
-      cleanupSelection();
-      showTransientNotice(
-        error instanceof Error ? error.message : String(error),
-        true
-      );
+      console.debug("Capti tidak dapat memproses capture.", error);
     }
   }
 
@@ -195,43 +248,29 @@
     });
   }
 
-  async function analyzeImage(imageDataUrl, captureRect, optionCandidates) {
-    try {
-      const response = await chrome.runtime.sendMessage({
-        type: "CAPTI_ANALYZE_IMAGE",
-        imageDataUrl,
-        options: optionCandidates.map((candidate) => ({
-          text: candidate.text
-        }))
-      });
+  async function analyzeImage(imageDataUrl, captureRect, optionCandidates, captureId) {
+    const response = await chrome.runtime.sendMessage({
+      type: "CAPTI_ANALYZE_IMAGE",
+      imageDataUrl,
+      options: optionCandidates.map((candidate) => ({
+        text: candidate.text
+      }))
+    });
 
-      if (!response?.ok) {
-        showTransientNotice(
-          response?.error || "AI tidak dapat memproses gambar.",
-          true
-        );
-        return;
+    if (!response?.ok) {
+      return;
+    }
+
+    if (response.data.answerType === "text") {
+      if (captureId === state.captureId) {
+        showTextAnswer(response.data.choiceText);
       }
+      return;
+    }
 
-      const target = findChoiceElement(
-        response.data,
-        optionCandidates,
-        captureRect
-      );
-      if (!target) {
-        showTransientNotice(
-          `Teks opsi tidak ditemukan: ${response.data.choiceText}`,
-          true
-        );
-        return;
-      }
-
+    const target = findChoiceElement(response.data, optionCandidates, captureRect);
+    if (target) {
       addChoiceMarker(target);
-    } catch (error) {
-      showTransientNotice(
-        error instanceof Error ? error.message : String(error),
-        true
-      );
     }
   }
 
@@ -437,6 +476,16 @@
     positionMarker(marker);
   }
 
+  function showTextAnswer(text) {
+    if (!state.answerElement) {
+      state.answerElement = document.createElement("output");
+      state.answerElement.className = "capti-text-answer";
+      document.documentElement.append(state.answerElement);
+    }
+
+    state.answerElement.textContent = text;
+  }
+
   function scheduleMarkerUpdate() {
     if (state.markerFrame) {
       return;
@@ -517,17 +566,6 @@
       elementRect.bottom > captureRect.y &&
       elementRect.top < captureRect.y + captureRect.height
     );
-  }
-
-  function showTransientNotice(message, isError = false) {
-    const notice = document.createElement("div");
-    notice.className = `capti-toast${isError ? " capti-toast-error" : ""}`;
-    notice.textContent = message;
-    document.documentElement.append(notice);
-
-    window.setTimeout(() => {
-      notice.remove();
-    }, 4500);
   }
 
   function normalizeRect(startX, startY, endX, endY) {

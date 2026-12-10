@@ -1,19 +1,20 @@
 # Capti Study Tutor
 
-Chrome extension Manifest V3 untuk mengambil screenshot pada area tertentu,
-meminta AI memilih salah satu opsi, lalu menandai opsi yang cocok dengan titik
-abu-abu. Capti ditujukan untuk penggunaan pribadi pada halaman milik sendiri.
+Chrome extension Manifest V3 untuk mengambil screenshot satu layar atau area tertentu,
+meminta AI menjawab pertanyaan, lalu menampilkan titik abu-abu pada opsi
+terpilih atau teks abu-abu untuk pertanyaan tanpa pilihan. Capti ditujukan
+untuk penggunaan pribadi pada halaman milik sendiri.
 
 ## Fitur
 
 - Capture area tanpa overlay gelap.
-- Mengirim hanya potongan gambar yang dipilih.
+- Capture bagian tab yang terlihat dengan menekan tombol mouse kiri dan kanan bersamaan.
 - Mendukung hasil crop PNG dan JPEG pada Codex bridge.
 - Context file tetap yang diunggah satu kali dan digunakan pada setiap capture.
 - Berjalan pada halaman HTTP dan HTTPS setelah dipicu pengguna.
 - Pilihan koneksi OpenAI API key atau Codex CLI lokal.
-- Output terstruktur berisi label dan teks opsi.
 - Marker titik abu-abu pada opsi yang teksnya cocok.
+- Jawaban teks abu-abu di kanan bawah tab untuk pertanyaan tanpa pilihan.
 - Shortcut capture dapat diatur melalui Chrome.
 - Screenshot sementara tidak disimpan; session context Codex bertahan sampai context dihapus.
 
@@ -113,17 +114,20 @@ Untuk mengubahnya, klik **Atur shortcut** pada Options atau buka
 `chrome://extensions/shortcuts`. Chrome mengelola shortcut extension secara
 langsung.
 
+Untuk menangkap satu layar, tekan tombol mouse kiri dan kanan bersamaan di
+halaman web. Jika menu klik kanan terbuka, tahan kiri dahulu, lalu tekan kanan.
+
 ## Penggunaan
 
-1. Buka halaman HTTP atau HTTPS yang memuat pertanyaan dan opsi.
+1. Buka halaman HTTP atau HTTPS yang memuat pertanyaan.
 2. Jika diperlukan, buka popup Capti dan pilih file pada **Context tetap**.
-3. Tekan `Ctrl+Shift+,` atau klik **Pilih area latihan**.
-4. Tarik seleksi mengelilingi pertanyaan dan opsi.
-5. Lepaskan mouse.
-6. Capti mengirim gambar, teks opsi, dan attachment melalui metode yang dipilih.
-7. Capture berikutnya menggunakan context yang sama tanpa mengunggah ulang file.
-8. Context tetap aktif sampai diganti atau dihapus melalui popup.
-9. Titik abu-abu muncul di opsi yang cocok.
+3. Tekan tombol mouse kiri dan kanan bersamaan untuk menangkap bagian tab yang
+   terlihat. Untuk capture area, tekan `Ctrl+Shift+,` atau klik **Pilih area
+   latihan**, lalu tarik seleksi mengelilingi pertanyaan dan opsi.
+4. Capti mengirim gambar, teks opsi, dan attachment melalui metode yang dipilih.
+5. Titik abu-abu muncul di opsi yang cocok. Untuk pertanyaan tanpa pilihan,
+   jawaban teks abu-abu muncul di kanan bawah tab.
+6. Context dipakai kembali sampai diganti atau dihapus melalui popup.
 
 Context dibatasi satu file maksimal 5 MB. Format yang dapat dipilih meliputi PDF,
 dokumen Office, file teks/data, PNG, dan JPEG. Metadata dan salinan lokal disimpan
@@ -137,34 +141,35 @@ Tekan `Esc` untuk membatalkan capture. Demo lokal tersedia di
 
 ## Alur kerja
 
-1. Content script menampilkan pemilih area transparan.
-2. Service worker mengambil screenshot tab dan memotong area pilihan.
+1. Content script mendeteksi pintasan mouse atau menampilkan pemilih area transparan.
+2. Service worker mengambil screenshot tab yang terlihat. Content script
+   menyiapkan gambar dari satu layar atau area yang dipilih.
 3. Teks kandidat opsi yang terlihat dikumpulkan dari DOM.
-4. OpenAI Responses API atau Codex bridge memilih satu opsi.
+4. OpenAI Responses API atau Codex bridge memilih satu opsi atau menjawab langsung.
 5. Hasil JSON berbentuk:
 
    ```json
    {
+     "answer_type": "option",
      "choice_label": "B",
      "choice_text": "Teks lengkap opsi yang dipilih"
    }
    ```
 
-6. Content script mencocokkan `choice_text` dengan halaman dan menambahkan
-   marker.
+6. Untuk `answer_type` bernilai `option`, content script mencocokkan
+   `choice_text` dengan halaman dan menambahkan marker. Untuk `text`,
+   content script menampilkan `choice_text` sebagai jawaban di kanan bawah.
 
 Request langsung ke Responses API menggunakan `store: false`.
 
 ## Permission
 
 - `activeTab`: mengakses tab aktif setelah tindakan pengguna.
-- `scripting`: memasukkan content script dan CSS ke tab aktif.
+- `scripting`: memasukkan content script dan CSS saat tab yang sudah terbuka
+  belum memuatnya.
 - `storage`: menyimpan metode koneksi, konfigurasi, dan salinan context lokal.
-- `https://api.openai.com/*`: mode OpenAI API key.
-- `http://127.0.0.1:3210/*`: mode Codex bridge lokal.
-
-Capti tidak meminta host permission permanen untuk seluruh situs. Akses halaman
-diberikan sementara melalui `activeTab`.
+- `<all_urls>`: diperlukan Chrome agar pintasan mouse dapat mengambil
+  screenshot langsung. Content script didaftarkan untuk halaman HTTP dan HTTPS.
 
 ## Struktur file
 
@@ -201,7 +206,7 @@ Get-Content -Raw manifest.json | ConvertFrom-Json | Out-Null
 
 - Pastikan area mencakup pertanyaan dan seluruh opsi.
 - Pastikan teks opsi terlihat pada halaman.
-- Periksa notifikasi error dari extension.
+- Jika memakai Codex CLI, periksa koneksi lewat **Uji bridge** di pengaturan Capti.
 
 ### Shortcut tidak bekerja
 
